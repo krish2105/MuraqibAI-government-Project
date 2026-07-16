@@ -1,0 +1,81 @@
+# Render blueprint — all free tier.
+# Free Postgres + free Redis (Key Value) + a web service (API) + a worker.
+# NOTE: On the free web service you can also set USE_CELERY=false to run audits
+# inline (BackgroundTasks) and skip the worker entirely.
+services:
+  - type: keyvalue
+    name: muraqib-redis
+    plan: free
+    ipAllowList: []          # only reachable from your Render services
+    maxmemoryPolicy: allkeys-lru
+
+  - type: web
+    name: muraqib-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -e . && alembic upgrade head && python -m app.seed
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: USE_CELERY
+        value: "true"
+      - key: USE_FAKE_LLM
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: muraqib-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: muraqib-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false          # set to your Vercel URL, e.g. https://muraqib.vercel.app
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+
+  - type: worker
+    name: muraqib-worker
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -e .
+    startCommand: celery -A app.workers.tasks.celery_app worker --loglevel=info --concurrency=2
+    envVars:
+      - key: USE_CELERY
+        value: "true"
+      - key: USE_FAKE_LLM
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: muraqib-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: muraqib-redis
+          property: connectionString
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+
+databases:
+  - name: muraqib-db
+    plan: free
+    postgresMajorVersion: "16"
+
+# Redis / Key Value store (free)
+# Render provisions this as a managed key-value service.

@@ -1,0 +1,44 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+*.db
+*.sqlite3
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Env / secrets ---
+.env
+.env.*
+!.env.example
+!.env.local.example
+backend/.env
+frontend/.env.local
+
+# --- Node / Next ---
+node_modules/
+.next/
+out/
+frontend/.vercel
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# --- Project scratch (skill zip + extracted reference, temp) ---
+premium-frontend.zip
+docs_skill/
+_skill/
+MURAQIB_AI_MASTER_PROMPT.md
+
+# Claude Code local tooling
+.claude/
