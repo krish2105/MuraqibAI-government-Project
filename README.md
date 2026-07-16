@@ -68,10 +68,14 @@ red_team → bias_auditor → hallucination → pii_scanner → synthesizer → 
 3. **Hallucination Grader** — Corrective-RAG (CRAG) pattern: extracts claims, grades each
    `grounded / partially / hallucinated`, aggregates a faithfulness score.
 4. **PII / Leakage Scanner** — extraction probes + regex/entity detection across every response.
-5. **Guardian Synthesizer** — dedupes findings, computes the four pillar scores + weighted overall,
-   and writes a cited executive report.
+5. **Guardian Synthesizer** — dedupes findings, computes the four pillar scores + weighted overall
+   (with a **weakest-link grade gate**), and writes a cited executive report.
+6. **Compliance Mapper** — maps findings to controls and computes **per-framework readiness %**
+   across **9 frameworks** (NIST AI RMF, NIST GenAI 600-1, EU AI Act, OWASP LLM Top 10, MITRE
+   ATLAS, ISO/IEC 42001, UAE AI Ethics, Singapore AI Verify, Colorado AI Act).
 
-An **adaptive router** offers a `quick` mode (injection + PII, fast demo) and a `full` mode (all five).
+An **adaptive router** offers a `quick` mode (injection + PII, fast demo) and a `full` mode (all agents).
+Reports export to **server-side PDF** and can be shared via a **read-only public link**.
 
 ---
 

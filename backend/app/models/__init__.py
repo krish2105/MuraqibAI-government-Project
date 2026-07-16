@@ -72,6 +72,8 @@ class AuditRun(Base):
     # {"injection": .., "bias": .., "hallucination": .., "pii": ..}
     pillar_scores: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Opaque token for a read-only public share link (nullable until shared).
+    share_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     target: Mapped["Target"] = relationship(back_populates="runs")

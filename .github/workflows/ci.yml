@@ -28,7 +28,7 @@ jobs:
           pip install fastapi "uvicorn[standard]" pydantic pydantic-settings python-multipart \
             "passlib[bcrypt]" "bcrypt==4.0.1" "python-jose[cryptography]" email-validator \
             "sqlalchemy>=2.0.30" rank-bm25 "numpy<2.2" httpx "langgraph>=0.2.0" celery redis \
-            pytest pytest-asyncio ruff
+            reportlab pytest pytest-asyncio ruff
       - name: Ruff lint
         run: ruff check app tests
       - name: Pytest

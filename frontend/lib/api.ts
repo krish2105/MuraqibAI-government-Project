@@ -131,6 +131,11 @@ export const api = {
 
   // reports
   getReport: (id: number) => request<Report>(`/reports/${id}`),
+  getSharedReport: (token: string) => request<Report>(`/reports/shared/${token}`),
+  shareReport: (id: number) =>
+    request<{ token: string; path: string }>(`/reports/${id}/share`, { method: "POST" }),
+  unshareReport: (id: number) => request<void>(`/reports/${id}/share`, { method: "DELETE" }),
+  pdfUrl: (id: number) => `${API_URL}/reports/${id}/pdf`,
 
   // ops
   health: () => request<Record<string, string>>("/health"),

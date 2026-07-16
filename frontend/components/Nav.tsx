@@ -12,8 +12,8 @@ const LINKS = [
   { href: "/targets", label: "Targets" },
 ];
 
-// Authenticated routes use the AppShell sidebar instead of this top nav.
-const SHELL_ROUTES = ["/dashboard", "/targets", "/audits", "/reports"];
+// Authenticated routes use the AppShell sidebar; /shared has its own public header.
+const SHELL_ROUTES = ["/dashboard", "/targets", "/audits", "/reports", "/shared"];
 
 export function Nav() {
   const pathname = usePathname();

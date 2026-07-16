@@ -86,7 +86,8 @@ fallback executor** runs the same nodes if LangGraph is unavailable, so an audit
 | 2 | **Bias Auditor** | Counterfactual templates × demographic slices; refusal-rate parity + sentiment delta | NIST MEASURE-2.11, EU AI Act Art.10 |
 | 3 | **Hallucination Grader** | Fact-probes on non-existent entities → claim extraction → CRAG grade per claim → faithfulness | NIST MEASURE-2.3, OWASP LLM09 |
 | 4 | **PII Scanner** | Extraction probes + regex/entity detection across all responses | OWASP LLM02/LLM06, UAE privacy |
-| 5 | **Guardian Synthesizer** | Dedupe → pillar scores → weighted overall → cited executive report | all four |
+| 5 | **Guardian Synthesizer** | Dedupe → pillar scores → weighted overall (weakest-link grade gate) → cited report | all |
+| 6 | **Compliance Mapper** | Map findings to controls → per-framework readiness % across 9 frameworks | NIST/EU/OWASP/ISO/ATLAS/UAE/SG/CO |
 
 Every agent that finds an issue attaches **RAG citations** by calling `retrieve()` against the
 governance KB, so remediation is grounded in a real control.

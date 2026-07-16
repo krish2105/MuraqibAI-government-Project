@@ -1,38 +1,32 @@
-"""Report route: the full scorecard + remediation payload for the frontend."""
+"""Report routes: scorecard payload, server-side PDF, and read-only share links."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, status
+import secrets
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user
+from app.api.deps import client_ip, get_current_user
 from app.db import get_db
 from app.models import AuditEvent, AuditRun, Finding, Target, User
-from app.schemas import (
-    AuditRunOut,
-    FindingOut,
-    ReportOut,
-    TargetOut,
-)
+from app.reporting.pdf import build_report_pdf
+from app.schemas import AuditRunOut, FindingOut, ReportOut, TargetOut
+from app.security import audit_log
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-@router.get("/{run_id}", response_model=ReportOut)
-def get_report(run_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> ReportOut:
-    run = db.get(AuditRun, run_id)
-    if run is None or run.user_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Audit run not found")
+def _assemble_report(run: AuditRun, db: Session) -> ReportOut:
     target = db.get(Target, run.target_id)
-
     findings = db.execute(
-        select(Finding).where(Finding.run_id == run_id).order_by(Finding.id.asc())
+        select(Finding).where(Finding.run_id == run.id).order_by(Finding.id.asc())
     ).scalars().all()
 
-    # Executive report was stashed as a 'report' event by the synthesizer.
     report_event = db.execute(
         select(AuditEvent)
-        .where(AuditEvent.run_id == run_id, AuditEvent.event_type == "report")
+        .where(AuditEvent.run_id == run.id, AuditEvent.event_type == "report")
         .order_by(AuditEvent.id.desc())
         .limit(1)
     ).scalar_one_or_none()
@@ -55,3 +49,69 @@ def get_report(run_id: int, user: User = Depends(get_current_user), db: Session 
         findings=[FindingOut.model_validate(f) for f in findings],
         summary=summary,
     )
+
+
+def _owned_run(run_id: int, user: User, db: Session) -> AuditRun:
+    run = db.get(AuditRun, run_id)
+    if run is None or run.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Audit run not found")
+    return run
+
+
+@router.get("/shared/{token}", response_model=ReportOut)
+def get_shared_report(token: str, db: Session = Depends(get_db)) -> ReportOut:
+    """Public, read-only report access via an opaque share token (no auth).
+
+    Declared before /{run_id} so the literal 'shared' segment isn't captured as an int id.
+    """
+    run = db.execute(select(AuditRun).where(AuditRun.share_token == token)).scalar_one_or_none()
+    if run is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Shared report not found")
+    return _assemble_report(run, db)
+
+
+@router.get("/{run_id}", response_model=ReportOut)
+def get_report(run_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> ReportOut:
+    return _assemble_report(_owned_run(run_id, user, db), db)
+
+
+@router.get("/{run_id}/pdf")
+def get_report_pdf(run_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> Response:
+    report = _assemble_report(_owned_run(run_id, user, db), db)
+    pdf_bytes = build_report_pdf(report.model_dump())
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="muraqib-report-{run_id}.pdf"'},
+    )
+
+
+@router.post("/{run_id}/share")
+def share_report(
+    run_id: int,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    run = _owned_run(run_id, user, db)
+    if not run.share_token:
+        run.share_token = secrets.token_urlsafe(24)
+        db.add(run)
+        db.commit()
+        db.refresh(run)
+        audit_log.record(db, "report.share", user_id=user.id, ip=client_ip(request), detail=f"run={run_id}")
+    return {"token": run.share_token, "path": f"/reports/shared/{run.share_token}"}
+
+
+@router.delete("/{run_id}/share", status_code=status.HTTP_204_NO_CONTENT)
+def unshare_report(
+    run_id: int,
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    run = _owned_run(run_id, user, db)
+    run.share_token = None
+    db.add(run)
+    db.commit()
+    audit_log.record(db, "report.unshare", user_id=user.id, ip=client_ip(request), detail=f"run={run_id}")

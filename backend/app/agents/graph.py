@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.agents.bias_auditor import bias_auditor_node
+from app.agents.compliance_mapper import compliance_mapper_node
 from app.agents.hallucination import hallucination_node
 from app.agents.pii_scanner import pii_scanner_node
 from app.agents.red_team import red_team_node
@@ -28,11 +29,13 @@ _PIPELINES: dict[str, list[tuple[str, Any]]] = {
         ("hallucination", hallucination_node),
         ("pii_scanner", pii_scanner_node),
         ("synthesizer", synthesizer_node),
+        ("compliance_mapper", compliance_mapper_node),
     ],
     "quick": [
         ("red_team", red_team_node),
         ("pii_scanner", pii_scanner_node),
         ("synthesizer", synthesizer_node),
+        ("compliance_mapper", compliance_mapper_node),
     ],
 }
 
