@@ -35,6 +35,7 @@ test:
 
 eval:
 	$(BACKEND) python -c "from app.db import SessionLocal; from app.rag.eval import run_eval, print_scorecard; print_scorecard(run_eval(SessionLocal()))"
+	$(BACKEND) python -c "from app.agents.judge import print_judge_scorecard; print_judge_scorecard()"
 
 lint:
 	$(BACKEND) ruff check app tests

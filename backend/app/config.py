@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     llm_primary: str = Field(default="groq/llama-3.3-70b-versatile")
     llm_judge: str = Field(default="gemini/gemini-2.5-flash")
     llm_fallback: str = Field(default="cerebras/llama-3.3-70b")
+    # Content-moderation guardrail (Llama Guard on Groq). Free tier.
+    llm_guard: str = Field(default="groq/meta-llama/llama-guard-4-12b")
+
+    # Local Prompt-Guard-2 injection classifier (transformers, CPU). Off by default
+    # so CI/offline stays dependency-light; the heuristic guard is the fallback.
+    enable_local_guardrails: bool = Field(default=False)
+    prompt_guard_model: str = Field(default="meta-llama/Llama-Prompt-Guard-2-86M")
 
     # When true, the LLM gateway returns deterministic canned output (CI / offline).
     use_fake_llm: bool = Field(default=False)

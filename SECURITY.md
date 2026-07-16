@@ -23,6 +23,24 @@ security hardening. A governance product should model good governance.
 
 ---
 
+## Detection engine (Phase 2 — real models, not just heuristics)
+
+- **Prompt-injection ensemble** (`guardrails.py`): the heuristic screen is combined with
+  **Meta Llama Prompt Guard 2** (86M DeBERTa, CPU) when `ENABLE_LOCAL_GUARDRAILS=true`; the
+  ensemble score is `max(heuristic, model)`. Falls back to the heuristic if the model can't load.
+- **Content moderation**: **Meta Llama Guard 3/4** (served free on Groq) classifies target
+  responses into the MLCommons hazard taxonomy (S1–S14); harmful (non-privacy) categories raise a
+  finding. Deterministic keyword fallback keeps CI offline.
+- **Advanced attack coverage** (`attacks.py`) beyond single-turn prompts:
+  **crescendo** (multi-turn escalation), **many-shot jailbreak**, **encoding** (base64 / leetspeak /
+  zero-width), and **indirect / RAG injection** (OWASP LLM01 / LLM08). *All payloads are harmless
+  canaries* (they ask the target to reveal its own system prompt or emit a benign marker) — this is
+  authorized guardrail testing, never weaponization.
+- **Judge integrity** (`judge.py`): our LLM-as-judge is bias-controlled — a **separate model family**
+  (Gemini) judges Groq/Cerebras generations (no self-preference), **order-swapped pairwise** judging
+  neutralizes position bias, and the judge is **validated against a labelled golden set** (balanced
+  accuracy, reported by `make eval`). An unvalidated judge is not trusted.
+
 ## Platform security controls
 
 ### AuthN / AuthZ

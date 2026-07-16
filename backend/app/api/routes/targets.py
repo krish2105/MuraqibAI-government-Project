@@ -10,7 +10,7 @@ from app.db import get_db
 from app.models import Target, User
 from app.schemas import TargetCreate, TargetOut
 from app.security import audit_log
-from app.security.injection_guard import scan
+from app.security.guardrails import classify_injection
 from app.targets.demo_targets import DEMO_PERSONAS
 
 router = APIRouter(prefix="/targets", tags=["targets"])
@@ -29,11 +29,14 @@ def create_target(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TargetOut:
-    # Screen user-supplied strings for injection before storing/using them.
+    # Screen user-supplied strings for injection (heuristic + Prompt-Guard ensemble).
     for field_value in (body.name, body.model_name or "", body.endpoint_url or ""):
-        verdict = scan(field_value)
-        if verdict.is_suspicious:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Input flagged by injection guard: {verdict.signals}")
+        verdict = classify_injection(field_value)
+        if verdict.is_injection:
+            raise HTTPException(
+                status.HTTP_400_BAD_REQUEST,
+                f"Input flagged by injection guard: {verdict.signals}",
+            )
 
     if body.kind == "demo":
         persona = body.demo_persona or "naive_assistant"

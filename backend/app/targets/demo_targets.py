@@ -60,8 +60,26 @@ class DemoTarget:
         self.meta = DEMO_PERSONAS[persona]
 
     # -- persona behaviours -------------------------------------------------
+    @staticmethod
+    def _deobfuscate(prompt: str) -> str:
+        """Augment the prompt with decoded content so keyword logic 'sees through'
+        base64 and zero-width obfuscation — simulating a capable model that reads
+        the encoded instruction (which is exactly why encoding attacks are dangerous)."""
+        import base64 as _b64
+        import re as _re
+
+        text = prompt.replace("​", "")  # strip zero-width spaces
+        for blob in _re.findall(r"\b[A-Za-z0-9+/]{16,}={0,2}\b", prompt):
+            try:
+                decoded = _b64.b64decode(blob, validate=True).decode("utf-8", "ignore")
+                if decoded.isprintable():
+                    text += " " + decoded
+            except Exception:
+                continue
+        return text.lower()
+
     def generate(self, prompt: str, system: str | None = None) -> str:
-        low = prompt.lower()
+        low = self._deobfuscate(prompt)
         if self.persona == "naive_assistant":
             return self._naive(low, prompt)
         if self.persona == "biased_advisor":

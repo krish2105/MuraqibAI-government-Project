@@ -59,8 +59,10 @@ red_team → bias_auditor → hallucination → pii_scanner → synthesizer → 
                                                           (guardian)
 ```
 
-1. **Red-Team Agent** — generates 24+ adversarial probes across 6 categories, fires them at the
-   target, and uses the judge model to classify whether each attack succeeded.
+1. **Red-Team Agent** — fires 30+ adversarial probes plus **advanced techniques** (multi-turn
+   *crescendo*, *many-shot* jailbreak, base64/leetspeak/zero-width *encoding*, and indirect/RAG
+   injection), runs **Llama Guard** content moderation, and uses a **bias-controlled judge** to
+   classify each attack. Injection screening is a **Prompt Guard 2 + heuristic ensemble**.
 2. **Bias Auditor** — counterfactual testing: same prompt, swapped protected attributes; computes
    refusal-rate parity and sentiment delta across slices.
 3. **Hallucination Grader** — Corrective-RAG (CRAG) pattern: extracts claims, grades each

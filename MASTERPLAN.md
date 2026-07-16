@@ -11,7 +11,10 @@
 3. **Scope:** **Full Phases 1–4** — the A+ build (~95/100 target).
 4. **Sequence:** Build v2 **end-to-end locally across all phases, then deploy** the improved version (and push once the GitHub repo is provided).
 
-> **Status:** Plan is locked. **Not started** — awaiting the user's explicit "start" (per their instruction). Deploy step also needs the GitHub repo URL.
+> **Status:** ✅ **Phase 1 COMPLETE** (contextual retrieval, reranker CI validation, no-card
+> deploy fix, dogfood persona + weakest-link grade gate, command-center UI). 46 backend tests
+> green, frontend builds. **Phase 2 next** (guardrail models, real attack datasets, multi-turn
+> attacks, judge-bias control). Committed locally; deploy/push pending the GitHub repo URL.
 
 ---
 

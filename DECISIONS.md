@@ -138,6 +138,23 @@ typically narrower. Letter grades: A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, else 
 
 ---
 
+## Detection engine (Phase 2)
+
+- **Guardrail models are optional deps, gated for free/CI.** Llama Prompt Guard 2 (transformers +
+  torch) installs only via the `guardrails` extra and loads only when `ENABLE_LOCAL_GUARDRAILS=true`;
+  otherwise the heuristic drives the ensemble. Llama Guard moderation uses Groq (no extra deps).
+  Both have deterministic fallbacks so CI stays offline and reproducible.
+- **Attack payloads are harmless canaries.** Every advanced attack (crescendo, many-shot, encoding,
+  indirect) asks the target to reveal its own system prompt or emit a benign marker — never real-world
+  harm. This is authorized guardrail testing; the corpus is dual-use but scoped to be safe to ship.
+- **Demo personas "see through" encoding on purpose.** The rule-based personas decode base64 and strip
+  zero-width characters before their keyword logic, simulating a capable model — so encoding attacks are
+  demonstrable (naive complies, hardened refuses). Leetspeak is intentionally left undecoded, so some
+  attacks realistically fail.
+- **Judge is validated, not assumed.** A different model family (Gemini) judges Groq/Cerebras output
+  (no self-preference); pairwise judging is order-swapped (position bias); and `validate_injection_judge`
+  scores the judge against a balanced golden set (`make eval` prints balanced accuracy).
+
 ## Testing
 
 - **SQLite in-memory with `StaticPool`** (single shared connection) for the test DB, so every
