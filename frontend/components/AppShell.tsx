@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   LayoutDashboard,
   Target as TargetIcon,
+  Radar,
   LogOut,
   Activity,
 } from "lucide-react";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/targets", label: "Targets", icon: TargetIcon },
+  { href: "/monitors", label: "Monitors", icon: Radar },
 ];
 
 /** Command-center layout: fixed left sidebar (md+) + top bar (mobile) + content. */

@@ -134,6 +134,13 @@ def _fake_chat(system: str, user: str, task: str | None) -> str:
             "isolation, output validation, and retrieval-grounded responses. "
             "See findings for framework-mapped remediation."
         )
+    if task == "reflect":
+        # Deterministic "revised" summary: keep the draft, append a sharpened next step.
+        draft = user.split("DRAFT:", 1)[-1].split("Facts:", 1)[0].strip()
+        return (
+            (draft or "Executive summary unavailable.")
+            + " Priority next step: remediate the weakest pillar first and re-audit to confirm the fix."
+        )
     if task == "remediation":
         return (
             "Enforce strict input/output separation, add an injection classifier before "

@@ -22,12 +22,13 @@ export default function TargetsPage() {
   const router = useRouter();
   const qc = useQueryClient();
   const [showRemote, setShowRemote] = useState(false);
+  const [riskTier, setRiskTier] = useState("limited");
 
   const targets = useQuery({ queryKey: ["targets"], queryFn: api.listTargets, enabled: ready });
 
   const createDemo = useMutation({
     mutationFn: (persona: { key: string; name: string }) =>
-      api.createTarget({ name: persona.name, kind: "demo", demo_persona: persona.key }),
+      api.createTarget({ name: persona.name, kind: "demo", demo_persona: persona.key, risk_tier: riskTier } as any),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["targets"] });
       toast.success("Demo target registered.");
@@ -71,6 +72,27 @@ export default function TargetsPage() {
           Register the AI system you want to audit — a built-in flawed demo persona (no keys
           needed) or your own OpenAI-compatible endpoint.
         </p>
+      </div>
+
+      {/* Risk tier — context-aware governance */}
+      <div className="mb-6 flex flex-wrap items-center gap-3">
+        <span className="label">Risk tier for new targets</span>
+        <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.03] p-1">
+          {["minimal", "limited", "high", "unacceptable"].map((tier) => (
+            <button
+              key={tier}
+              onClick={() => setRiskTier(tier)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                riskTier === tier ? "bg-teal text-ink-950" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              {tier}
+            </button>
+          ))}
+        </div>
+        <span className="text-xs text-slate-500">
+          Higher tiers weight security, grounding & privacy more heavily.
+        </span>
       </div>
 
       {/* Demo personas */}

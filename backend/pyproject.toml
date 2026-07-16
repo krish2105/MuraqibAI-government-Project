@@ -50,6 +50,10 @@ guardrails = [
     "transformers>=4.44.0",
     "torch>=2.2.0",
 ]
+# Optional LLM/agent tracing (free tier).
+observability = [
+    "langfuse>=2.0.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

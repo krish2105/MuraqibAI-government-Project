@@ -1,0 +1,27 @@
+name: Continuous monitors
+
+# Triggers Muraqib's continuous guardian: runs every due monitor (re-audits + drift).
+# Free on public repos. Requires two repo settings:
+#   Variable  MONITOR_API_URL   e.g. https://muraqib-api.onrender.com
+#   Secret    MONITOR_CRON_SECRET  (must match the backend MONITOR_CRON_SECRET env)
+on:
+  schedule:
+    - cron: "17 */6 * * *" # every 6 hours (off the hour to avoid fleet pile-up)
+  workflow_dispatch:
+
+jobs:
+  run-due:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger due monitors
+        run: |
+          URL="${{ vars.MONITOR_API_URL }}"
+          SECRET="${{ secrets.MONITOR_CRON_SECRET }}"
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
+            echo "MONITOR_API_URL var or MONITOR_CRON_SECRET secret not set — skipping."
+            exit 0
+          fi
+          code=$(curl -s -o /tmp/out.json -w "%{http_code}" -X POST \
+            -H "X-Cron-Secret: $SECRET" --max-time 300 "$URL/monitors/run-due" || echo "000")
+          echo "run-due -> HTTP $code"
+          cat /tmp/out.json 2>/dev/null || true

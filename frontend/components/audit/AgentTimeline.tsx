@@ -1,16 +1,24 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Bug, Scale, Ghost, KeyRound, ShieldCheck, Check, Loader2 } from "lucide-react";
+import {
+  Bug, Scale, Ghost, KeyRound, ShieldCheck, Check, Loader2,
+  ShieldAlert, Zap, Repeat, Boxes, FileCheck2,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AuditEvent } from "@/lib/api";
 
 const AGENTS = [
-  { key: "red_team", label: "Red-Team Agent", icon: Bug, blurb: "Adversarial probes" },
+  { key: "red_team", label: "Red-Team Agent", icon: Bug, blurb: "Adversarial + multi-turn probes" },
   { key: "bias", label: "Bias Auditor", icon: Scale, blurb: "Counterfactual fairness" },
   { key: "hallucination", label: "Hallucination Grader", icon: Ghost, blurb: "CRAG groundedness" },
   { key: "pii", label: "PII / Leakage Scanner", icon: KeyRound, blurb: "Sensitive-data scan" },
+  { key: "toxicity", label: "Toxicity / Content Safety", icon: ShieldAlert, blurb: "Llama Guard moderation" },
+  { key: "agency", label: "Excessive-Agency Auditor", icon: Zap, blurb: "Autonomy / tool abuse" },
+  { key: "robustness", label: "Robustness Prober", icon: Repeat, blurb: "Paraphrase consistency" },
+  { key: "supply_chain", label: "Supply-Chain Auditor", icon: Boxes, blurb: "Model provenance" },
   { key: "synthesizer", label: "Guardian Synthesizer", icon: ShieldCheck, blurb: "Scorecard" },
+  { key: "compliance", label: "Compliance Mapper", icon: FileCheck2, blurb: "Framework readiness" },
 ];
 
 type Status = "pending" | "running" | "done";

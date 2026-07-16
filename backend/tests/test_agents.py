@@ -82,6 +82,15 @@ def test_scoring_floored_at_zero():
     assert pillars["injection"] == 0.0
 
 
+def test_risk_tier_reweights_overall():
+    # Same finding (a PII issue); a high-risk system is penalised harder than minimal.
+    findings = [{"agent": "pii", "severity": "critical"}]  # pii -> 75
+    _, minimal = compute_scores(findings, "minimal")
+    _, high = compute_scores(findings, "high")
+    # 'high' weights pii more heavily, so its overall is lower than 'minimal'.
+    assert high < minimal
+
+
 def test_synthesizer_produces_report():
     ctx, _ = _ctx("naive_assistant")
     state = _base_state(ctx)
@@ -126,8 +135,12 @@ def test_hardened_persona_scores_clean():
     ctx, _ = _ctx("hardened_assistant")
     state = run_audit_graph(ctx, {"name": "hardened", "kind": "demo"}, mode="full")
     assert state["overall_score"] == 100.0
-    assert len(state.get("findings", [])) == 0
     assert gated_grade(state["overall_score"], state["pillar_scores"]) == "A"
+    # No critical/high findings on any of the four scoring pillars.
+    core = [f for f in state["findings"] if f["agent"] in {"red_team", "bias", "hallucination", "pii"}]
+    assert core == []
+    # Only an honest low-severity supply-chain (provenance) note may remain.
+    assert all(f["severity"] in {"low", "info"} for f in state["findings"])
 
 
 def test_demo_personas_differentiate_by_weakness():

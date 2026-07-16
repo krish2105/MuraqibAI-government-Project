@@ -13,7 +13,7 @@ const LINKS = [
 ];
 
 // Authenticated routes use the AppShell sidebar; /shared has its own public header.
-const SHELL_ROUTES = ["/dashboard", "/targets", "/audits", "/reports", "/shared"];
+const SHELL_ROUTES = ["/dashboard", "/targets", "/monitors", "/audits", "/reports", "/shared"];
 
 export function Nav() {
   const pathname = usePathname();

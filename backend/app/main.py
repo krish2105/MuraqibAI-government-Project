@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.api.routes import audits, auth, health, reports, targets
+from app.api.routes import audits, auth, health, monitors, reports, targets
 from app.config import settings
 
 logging.basicConfig(level=logging.INFO)
@@ -78,6 +78,7 @@ app.include_router(auth.router)
 app.include_router(targets.router)
 app.include_router(audits.router)
 app.include_router(reports.router)
+app.include_router(monitors.router)
 app.include_router(health.router)
 
 

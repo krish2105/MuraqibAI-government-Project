@@ -12,7 +12,7 @@ import { Card, ProgressRing, Skeleton } from "@/components/ui";
 import { AgentTimeline } from "@/components/audit/AgentTimeline";
 import { FindingCard } from "@/components/audit/FindingCard";
 
-const NODE_TOTAL = 5;
+const NODE_TOTAL: Record<string, number> = { full: 10, quick: 4 };
 
 export default function AuditConsolePage() {
   const { ready } = useRequireAuth();
@@ -56,7 +56,8 @@ export default function AuditConsolePage() {
   const status = run.data?.status || "queued";
   const evs = events.data || [];
   const nodeEnds = evs.filter((e) => e.event_type === "node_end").length;
-  const progress = status === "completed" ? 1 : Math.min(nodeEnds / NODE_TOTAL, 0.95);
+  const nodeTotal = NODE_TOTAL[run.data?.mode || "full"] ?? 10;
+  const progress = status === "completed" ? 1 : Math.min(nodeEnds / nodeTotal, 0.95);
   const findingList = [...(findings.data || [])].sort(
     (a, b) =>
       ["critical", "high", "medium", "low", "info"].indexOf(a.severity) -
@@ -121,7 +122,7 @@ export default function AuditConsolePage() {
             <StatusPill status={status} />
             <div className="mt-5 space-y-2 text-left text-sm">
               <Row label="Mode" value={run.data?.mode || "—"} />
-              <Row label="Nodes complete" value={`${nodeEnds} / ${NODE_TOTAL}`} />
+              <Row label="Nodes complete" value={`${nodeEnds} / ${nodeTotal}`} />
               <Row label="Findings" value={String(findingList.length)} />
               {run.data?.overall_score != null && (
                 <Row label="Score" value={String(Math.round(run.data.overall_score))} />

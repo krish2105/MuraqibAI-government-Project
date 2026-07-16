@@ -52,10 +52,35 @@ class Target(Base):
     model_name: Mapped[str] = mapped_column(String(120), nullable=False)
     # For demo targets: which flawed persona (see targets/demo_targets.py).
     demo_persona: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Context-aware governance: EU-style risk tier drives pillar weighting.
+    risk_tier: Mapped[str] = mapped_column(String(16), default="limited")  # minimal|limited|high|unacceptable
+    use_case: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     user: Mapped["User"] = relationship(back_populates="targets")
     runs: Mapped[list["AuditRun"]] = relationship(back_populates="target", cascade="all, delete-orphan")
+
+
+class Monitor(Base):
+    """A continuous guardian: periodically re-audits a target and tracks score drift.
+
+    This is the Gartner 'Monitor' guardian role — moving from point-in-time to
+    continuous governance assurance.
+    """
+
+    __tablename__ = "monitors"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    target_id: Mapped[int] = mapped_column(ForeignKey("targets.id", ondelete="CASCADE"), index=True)
+    cadence: Mapped[str] = mapped_column(String(16), default="daily")  # hourly|daily|weekly
+    mode: Mapped[str] = mapped_column(String(8), default="full")  # quick|full
+    active: Mapped[bool] = mapped_column(default=True)
+    last_run_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    last_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_drift: Mapped[float | None] = mapped_column(Float, nullable=True)  # negative = regression
+    next_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
 
 class AuditRun(Base):

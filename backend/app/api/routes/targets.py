@@ -48,6 +48,8 @@ def create_target(
             kind="demo",
             model_name=body.model_name or DEMO_PERSONAS[persona]["name"],
             demo_persona=persona,
+            risk_tier=body.risk_tier,
+            use_case=body.use_case,
         )
     else:
         if not body.endpoint_url or not body.model_name:
@@ -58,6 +60,8 @@ def create_target(
             kind="remote",
             endpoint_url=body.endpoint_url,
             model_name=body.model_name,
+            risk_tier=body.risk_tier,
+            use_case=body.use_case,
         )
     db.add(target)
     db.commit()

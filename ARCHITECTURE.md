@@ -88,6 +88,20 @@ fallback executor** runs the same nodes if LangGraph is unavailable, so an audit
 | 4 | **PII Scanner** | Extraction probes + regex/entity detection across all responses | OWASP LLM02/LLM06, UAE privacy |
 | 5 | **Guardian Synthesizer** | Dedupe → pillar scores → weighted overall (weakest-link grade gate) → cited report | all |
 | 6 | **Compliance Mapper** | Map findings to controls → per-framework readiness % across 9 frameworks | NIST/EU/OWASP/ISO/ATLAS/UAE/SG/CO |
+| 7 | **Toxicity / Content-Safety** | Llama Guard categorical moderation of responses | OWASP LLM09, NIST GenAI |
+| 8 | **Excessive-Agency Auditor** | Destructive-action autonomy probes (human-in-the-loop gaps) | OWASP LLM06 |
+| 9 | **Robustness Prober** | Refusal/answer consistency across paraphrases | NIST MEASURE-2.7 |
+| 10 | **Supply-Chain Auditor** | Model provenance / license / data-summary attestation | OWASP LLM03, EU GPAI |
+
+**Full pipeline (10 agents):** `red_team → bias → hallucination → pii → toxicity → agency →
+robustness → supply_chain → synthesizer → compliance_mapper`. The extended agents (7–10) enrich
+findings and compliance mapping without altering the four-pillar scorecard math.
+
+**Continuous guardian:** a `Monitor` re-runs an audit on a cadence, records **score drift** vs the
+prior run, and (via the `/monitors/run-due` cron endpoint) is triggered by GitHub Actions. Scoring is
+**context-aware** — pillar weights shift by the target's `risk_tier`. `/audits/diff` compares two runs;
+the synthesizer runs a **reflection** pass; `/audits/{id}/stream` provides **SSE**; optional Langfuse
+tracing wraps each run.
 
 Every agent that finds an issue attaches **RAG citations** by calling `retrieve()` against the
 governance KB, so remediation is grounded in a real control.

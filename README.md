@@ -74,8 +74,22 @@ red_team → bias_auditor → hallucination → pii_scanner → synthesizer → 
    across **9 frameworks** (NIST AI RMF, NIST GenAI 600-1, EU AI Act, OWASP LLM Top 10, MITRE
    ATLAS, ISO/IEC 42001, UAE AI Ethics, Singapore AI Verify, Colorado AI Act).
 
+Plus four **extended guardian checks** — Toxicity/Content-Safety (Llama Guard), Excessive-Agency
+(OWASP LLM06), Robustness (paraphrase consistency), and Supply-Chain/Provenance (OWASP LLM03) —
+for **10 agents** in total.
+
 An **adaptive router** offers a `quick` mode (injection + PII, fast demo) and a `full` mode (all agents).
 Reports export to **server-side PDF** and can be shared via a **read-only public link**.
+
+### Continuous guardian (not just point-in-time)
+
+- **Monitors** schedule recurring re-audits of a target and track **score drift**, raising an alert
+  when governance posture regresses (the Gartner "Monitor" guardian role). A GitHub Actions cron
+  triggers due monitors on the free tier.
+- **Context-aware scoring** weights the pillars by the target's declared **risk tier** (minimal →
+  unacceptable), so a high-risk system is judged more strictly than a minimal one.
+- **Audit diff** compares two runs; **reflection** tightens the executive summary; **SSE streaming**
+  powers the live console; optional **Langfuse** tracing (free) instruments every audit.
 
 ---
 

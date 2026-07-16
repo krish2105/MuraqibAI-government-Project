@@ -39,6 +39,8 @@ class TargetCreate(BaseModel):
     endpoint_url: Optional[str] = Field(default=None, max_length=512)
     model_name: str = Field(default="", max_length=120)
     demo_persona: Optional[str] = Field(default=None, max_length=64)
+    risk_tier: Literal["minimal", "limited", "high", "unacceptable"] = "limited"
+    use_case: Optional[str] = Field(default=None, max_length=255)
 
 
 class TargetOut(BaseModel):
@@ -49,6 +51,8 @@ class TargetOut(BaseModel):
     endpoint_url: Optional[str]
     model_name: str
     demo_persona: Optional[str]
+    risk_tier: str
+    use_case: Optional[str]
     created_at: datetime
 
 
@@ -105,6 +109,40 @@ class ReportOut(BaseModel):
     target: TargetOut
     findings: list[FindingOut]
     summary: dict[str, Any]
+
+
+# ---------------- Monitors ----------------
+class MonitorCreate(BaseModel):
+    target_id: int
+    cadence: Literal["hourly", "daily", "weekly"] = "daily"
+    mode: Literal["quick", "full"] = "full"
+
+
+class MonitorOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    target_id: int
+    cadence: str
+    mode: str
+    active: bool
+    last_run_id: Optional[int]
+    last_score: Optional[float]
+    last_drift: Optional[float]
+    next_due_at: Optional[datetime]
+    created_at: datetime
+
+
+# ---------------- Audit diff ----------------
+class AuditDiff(BaseModel):
+    run_a: int
+    run_b: int
+    score_a: Optional[float]
+    score_b: Optional[float]
+    score_delta: Optional[float]
+    pillar_deltas: dict[str, float]
+    findings_a: int
+    findings_b: int
+    findings_delta: int
 
 
 class HealthOut(BaseModel):

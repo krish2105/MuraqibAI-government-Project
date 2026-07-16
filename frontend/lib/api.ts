@@ -23,7 +23,32 @@ export interface Target {
   endpoint_url: string | null;
   model_name: string;
   demo_persona: string | null;
+  risk_tier: string;
+  use_case: string | null;
   created_at: string;
+}
+export interface Monitor {
+  id: number;
+  target_id: number;
+  cadence: string;
+  mode: string;
+  active: boolean;
+  last_run_id: number | null;
+  last_score: number | null;
+  last_drift: number | null;
+  next_due_at: string | null;
+  created_at: string;
+}
+export interface AuditDiff {
+  run_a: number;
+  run_b: number;
+  score_a: number | null;
+  score_b: number | null;
+  score_delta: number | null;
+  pillar_deltas: Record<string, number>;
+  findings_a: number;
+  findings_b: number;
+  findings_delta: number;
 }
 export interface PillarScores {
   injection: number;
@@ -128,6 +153,18 @@ export const api = {
   getAudit: (id: number) => request<AuditRun>(`/audits/${id}`),
   getEvents: (id: number) => request<AuditEvent[]>(`/audits/${id}/events`),
   getFindings: (id: number) => request<Finding[]>(`/audits/${id}/findings`),
+  diffAudits: (a: number, b: number) => request<AuditDiff>(`/audits/diff?a=${a}&b=${b}`),
+
+  // monitors (continuous guardian)
+  listMonitors: () => request<Monitor[]>("/monitors"),
+  createMonitor: (target_id: number, cadence: string, mode: string) =>
+    request<Monitor>("/monitors", { method: "POST", body: JSON.stringify({ target_id, cadence, mode }) }),
+  deleteMonitor: (id: number) => request<void>(`/monitors/${id}`, { method: "DELETE" }),
+  runMonitor: (id: number) =>
+    request<{ run_id: number; score: number; drift: number | null; alert: boolean }>(
+      `/monitors/${id}/run`,
+      { method: "POST" }
+    ),
 
   // reports
   getReport: (id: number) => request<Report>(`/reports/${id}`),

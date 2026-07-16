@@ -70,10 +70,15 @@ def execute_audit(db: Session, run_id: int) -> AuditRun:
         "name": target.name,
         "kind": target.kind,
         "model_name": target.model_name,
+        "risk_tier": target.risk_tier,
+        "use_case": target.use_case,
     }
 
     try:
-        state = run_audit_graph(ctx, target_meta, mode=run.mode)
+        from app.observability import trace
+
+        with trace("audit_run", run_id=run.id, target=target.name, mode=run.mode):
+            state = run_audit_graph(ctx, target_meta, mode=run.mode)
     except Exception as exc:  # pragma: no cover - defensive
         run.status = "failed"
         run.error = str(exc)[:1000]

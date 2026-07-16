@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = Field(default=30)
     cors_origins: str = Field(default="http://localhost:3000")
 
+    # --- Continuous monitoring ---
+    monitor_cron_secret: str = Field(default="")  # shared secret for the run-due cron trigger
+    drift_alert_threshold: float = Field(default=10.0)  # score-drop points that raise a drift alert
+
+    # --- Observability (optional, free) ---
+    langfuse_public_key: str = Field(default="")
+    langfuse_secret_key: str = Field(default="")
+    langfuse_host: str = Field(default="https://cloud.langfuse.com")
+
     # --- RAG ---
     embedding_model: str = Field(default="BAAI/bge-small-en-v1.5")
     reranker_model: str = Field(default="BAAI/bge-reranker-v2-m3")
