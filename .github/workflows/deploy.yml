@@ -1,0 +1,21 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+# Frontend (Vercel) auto-deploys from `main` via the Vercel GitHub integration.
+# This workflow triggers the Render deploy hook for the backend API + worker.
+jobs:
+  render:
+    name: Trigger Render deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy hook
+        run: |
+          if [ -n "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" ]; then
+            curl -fsSL -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"
+            echo "Render deploy triggered."
+          else
+            echo "No RENDER_DEPLOY_HOOK_URL secret set — skipping (configure it in repo settings)."
+          fi

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    name: Backend — lint + tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      USE_FAKE_LLM: "true"                       # no real keys needed in CI
+      DATABASE_URL: "sqlite:///./ci.db"
+      JWT_SECRET: "ci-secret"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (test subset)
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi "uvicorn[standard]" pydantic pydantic-settings python-multipart \
+            "passlib[bcrypt]" "bcrypt==4.0.1" "python-jose[cryptography]" email-validator \
+            "sqlalchemy>=2.0.30" rank-bm25 "numpy<2.2" httpx "langgraph>=0.2.0" celery redis \
+            pytest pytest-asyncio ruff
+      - name: Ruff lint
+        run: ruff check app tests
+      - name: Pytest
+        run: pytest -q
+      - name: RAG eval scorecard
+        run: python -c "from app.db import SessionLocal, init_db; init_db(); from app.rag.ingest import ingest_knowledge_base as ing; db=SessionLocal(); ing(db); from app.rag.eval import run_eval, print_scorecard; print_scorecard(run_eval(db))"
+
+  frontend:
+    name: Frontend — typecheck + build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci || npm install
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
