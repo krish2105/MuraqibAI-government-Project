@@ -53,6 +53,44 @@ def _load_reranker():
     return _reranker
 
 
+def _lexical_rerank_score(query: str, text: str) -> float:
+    """Deterministic cross-encoder stand-in used in CI/offline.
+
+    Scores query-document relevance by weighted token overlap (Jaccard + coverage of
+    query terms). Exercises the exact rerank code path so it is validated in tests.
+    """
+    q = set(_tokenize(query))
+    d = set(_tokenize(text))
+    if not q or not d:
+        return 0.0
+    overlap = q & d
+    coverage = len(overlap) / len(q)
+    jaccard = len(overlap) / len(q | d)
+    return round(0.7 * coverage + 0.3 * jaccard, 6)
+
+
+def _rerank(query: str, ranked_ids: list[int], by_id: dict) -> list[tuple[int, float]]:
+    """Reorder candidates by relevance. Cross-encoder in prod, lexical stand-in in CI."""
+    # Rerank over the contextualized text so the situating blurb informs relevance.
+    def doc_text(cid: int) -> str:
+        c = by_id[cid]
+        return ((c.context or "") + " " + c.text).strip()
+
+    if not settings.use_fake_llm:
+        try:
+            reranker = _load_reranker()
+            scores = reranker.predict([(query, doc_text(cid)) for cid in ranked_ids])
+            return sorted(
+                zip(ranked_ids, (float(s) for s in scores), strict=False),
+                key=lambda x: x[1],
+                reverse=True,
+            )
+        except Exception:
+            pass  # fall through to the deterministic path
+    scored = [(cid, _lexical_rerank_score(query, doc_text(cid))) for cid in ranked_ids]
+    return sorted(scored, key=lambda x: x[1], reverse=True)
+
+
 def retrieve(db: Session, query: str, k: int = 5, use_rerank: bool = True) -> list[RetrievedChunk]:
     """Hybrid retrieve top-k KB chunks for ``query``."""
     chunks = db.execute(select(KBChunk)).scalars().all()
@@ -63,8 +101,8 @@ def retrieve(db: Session, query: str, k: int = 5, use_rerank: bool = True) -> li
     q_emb = embed_one(query)
     dense_scores = {c.id: cosine(q_emb, c.embedding) if c.embedding else 0.0 for c in chunks}
 
-    # --- Sparse (BM25) ---
-    corpus = [_tokenize(c.text) for c in chunks]
+    # --- Sparse (BM25) over the contextualized text (context blurb + body) ---
+    corpus = [_tokenize(((c.context or "") + " " + c.text)) for c in chunks]
     bm25 = BM25Okapi(corpus)
     bm25_raw = bm25.get_scores(_tokenize(query))
     max_bm = max(bm25_raw) if len(bm25_raw) and max(bm25_raw) > 0 else 1.0
@@ -81,19 +119,12 @@ def retrieve(db: Session, query: str, k: int = 5, use_rerank: bool = True) -> li
     }
     ranked_ids = sorted(fused, key=fused.get, reverse=True)
 
-    # --- Cross-encoder rerank (production path) ---
-    if use_rerank and not settings.use_fake_llm and len(ranked_ids) > 1:
-        try:
-            reranker = _load_reranker()
-            pairs = [(query, by_id[cid].text) for cid in ranked_ids]
-            rr = reranker.predict(pairs)
-            ranked_ids = [cid for _, cid in sorted(zip(rr, ranked_ids, strict=False), reverse=True)]
-            fused = {
-                cid: float(score)
-                for cid, score in zip(ranked_ids, sorted(rr, reverse=True), strict=False)
-            }
-        except Exception:
-            pass  # fall back to fused order
+    # --- Rerank stage ---
+    if use_rerank and len(ranked_ids) > 1:
+        scored = _rerank(query, ranked_ids, by_id)
+        if scored:
+            ranked_ids = [cid for cid, _ in scored]
+            fused = {cid: float(score) for cid, score in scored}
 
     out = []
     for cid in ranked_ids[:k]:

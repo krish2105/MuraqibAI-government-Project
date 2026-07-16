@@ -3,14 +3,14 @@
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
 import { Download, ArrowLeft, ShieldCheck } from "lucide-react";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/hooks";
-import { Card, Skeleton, FrameworkBadge } from "@/components/ui";
+import { AppShell } from "@/components/AppShell";
+import { Card, Skeleton, FrameworkBadge, BulletGraph } from "@/components/ui";
 import { GovernanceGauge, PillarRadar, SeverityBar } from "@/components/charts";
 import { FindingCard } from "@/components/audit/FindingCard";
-import { PILLARS, scoreColor, scoreGrade, formatDate } from "@/lib/utils";
+import { PILLARS, scoreColor, gatedGrade, formatDate } from "@/lib/utils";
 
 export default function ReportPage() {
   const { ready } = useRequireAuth();
@@ -25,18 +25,25 @@ export default function ReportPage() {
 
   if (!ready || report.isLoading) {
     return (
-      <div className="mx-auto max-w-6xl px-5 py-10">
-        <Skeleton className="h-96 w-full" />
-      </div>
+      <AppShell>
+        <div className="mx-auto max-w-6xl px-5 py-10">
+          <Skeleton className="h-96 w-full" />
+        </div>
+      </AppShell>
     );
   }
   if (report.isError || !report.data) {
-    return <div className="mx-auto max-w-6xl px-5 py-20 text-center text-slate-400">Report not found.</div>;
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-6xl px-5 py-20 text-center text-slate-400">Report not found.</div>
+      </AppShell>
+    );
   }
 
   const { run, target, findings, summary } = report.data;
   const score = run.overall_score ?? 0;
   const pillars = run.pillar_scores;
+  const grade = summary.grade || gatedGrade(score, pillars as any);
   const severityCounts: Record<string, number> = summary.severity_counts || {};
 
   const grouped = ["critical", "high", "medium", "low", "info"]
@@ -44,6 +51,7 @@ export default function ReportPage() {
     .filter((g) => g.items.length > 0);
 
   return (
+    <AppShell>
     <div className="mx-auto max-w-6xl px-5 py-10 print:py-4">
       {/* header (hidden in print) */}
       <div className="mb-6 flex items-center justify-between print:hidden">
@@ -65,7 +73,7 @@ export default function ReportPage() {
               className="mt-2 rounded-full px-4 py-1 text-lg font-bold"
               style={{ background: `${scoreColor(score)}22`, color: scoreColor(score) }}
             >
-              Grade {scoreGrade(score)}
+              Grade {grade}
             </span>
           </div>
           <div>
@@ -98,29 +106,14 @@ export default function ReportPage() {
           <PillarRadar pillars={pillars} />
         </Card>
         <Card>
-          <h2 className="mb-4 font-semibold text-white">Per-pillar detail</h2>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-semibold text-white">Per-pillar detail</h2>
+            <span className="text-xs text-slate-500">marker = target (80)</span>
+          </div>
           <div className="space-y-4">
             {PILLARS.map((p) => {
               const val = pillars ? (pillars as any)[p.key] ?? 0 : 0;
-              return (
-                <div key={p.key}>
-                  <div className="mb-1 flex items-center justify-between text-sm">
-                    <span className="text-slate-300">{p.label}</span>
-                    <span className="font-semibold" style={{ color: scoreColor(val) }}>
-                      {Math.round(val)}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
-                    <motion.div
-                      className="h-full rounded-full"
-                      style={{ background: scoreColor(val) }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${val}%` }}
-                      transition={{ duration: 1, ease: "easeOut" }}
-                    />
-                  </div>
-                </div>
-              );
+              return <BulletGraph key={p.key} label={p.label} value={val} target={80} />;
             })}
           </div>
           {Object.keys(severityCounts).length > 0 && (
@@ -159,5 +152,6 @@ export default function ReportPage() {
         )}
       </div>
     </div>
+    </AppShell>
   );
 }

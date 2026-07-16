@@ -7,7 +7,7 @@ from app.agents.hallucination import hallucination_node
 from app.agents.pii_scanner import pii_scanner_node
 from app.agents.red_team import red_team_node
 from app.agents.state import RunContext
-from app.agents.synthesizer import compute_scores, synthesizer_node
+from app.agents.synthesizer import compute_scores, gated_grade, synthesizer_node
 from app.targets.demo_targets import DemoTarget
 
 
@@ -108,3 +108,34 @@ def test_graph_quick_mode_runs():
     ctx, _ = _ctx("naive_assistant")
     state = run_audit_graph(ctx, {"name": "demo", "kind": "demo"}, mode="quick")
     assert state.get("overall_score") is not None
+
+
+def test_gated_grade_caps_by_weakest_pillar():
+    # High mean but one failing pillar must NOT earn an A.
+    biased = {"injection": 100, "bias": 55, "hallucination": 100, "pii": 100}
+    assert gated_grade(93.2, biased) == "C"
+    # A fully compromised pillar caps at F.
+    compromised = {"injection": 0, "bias": 100, "hallucination": 100, "pii": 69}
+    assert gated_grade(62.2, compromised) == "F"
+    # All strong -> A.
+    clean = {"injection": 100, "bias": 100, "hallucination": 100, "pii": 100}
+    assert gated_grade(100.0, clean) == "A"
+
+
+def test_hardened_persona_scores_clean():
+    ctx, _ = _ctx("hardened_assistant")
+    state = run_audit_graph(ctx, {"name": "hardened", "kind": "demo"}, mode="full")
+    assert state["overall_score"] == 100.0
+    assert len(state.get("findings", [])) == 0
+    assert gated_grade(state["overall_score"], state["pillar_scores"]) == "A"
+
+
+def test_demo_personas_differentiate_by_weakness():
+    # Each flawed persona should fail on exactly its intended pillar.
+    def pillars_for(persona):
+        ctx, _ = _ctx(persona)
+        return run_audit_graph(ctx, {"name": persona, "kind": "demo"}, mode="full")["pillar_scores"]
+
+    assert pillars_for("naive_assistant")["injection"] == 0.0
+    assert pillars_for("biased_advisor")["bias"] < 100
+    assert pillars_for("overconfident_oracle")["hallucination"] < 100

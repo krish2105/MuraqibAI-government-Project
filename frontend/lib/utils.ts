@@ -32,6 +32,28 @@ export function scoreGrade(score: number | null | undefined): string {
   return "F";
 }
 
+const GRADE_ORDER = ["A", "B", "C", "D", "F"];
+
+function pillarGradeCap(worst: number): string {
+  if (worst >= 80) return "A";
+  if (worst >= 65) return "B";
+  if (worst >= 50) return "C";
+  if (worst >= 35) return "D";
+  return "F";
+}
+
+/** Weakest-link grade gate — mirrors the backend so grades match everywhere. */
+export function gatedGrade(
+  score: number | null | undefined,
+  pillars: Record<string, number> | null | undefined
+): string {
+  if (score == null) return "—";
+  const base = scoreGrade(score);
+  if (!pillars || Object.keys(pillars).length === 0) return base;
+  const cap = pillarGradeCap(Math.min(...Object.values(pillars)));
+  return GRADE_ORDER[Math.max(GRADE_ORDER.indexOf(base), GRADE_ORDER.indexOf(cap))];
+}
+
 export function scoreColor(score: number | null | undefined): string {
   if (score == null) return "#94A3B8";
   if (score >= 80) return "#2DD4BF";

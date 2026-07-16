@@ -197,13 +197,19 @@ used in CI** — plus a Next.js production build.
 
 ---
 
-## Deployment (all free tier)
+## Deployment (strictly free, no credit card)
 
-- **Backend → Render:** the committed [`render.yaml`](render.yaml) provisions a free web service
-  (API), a free background worker (Celery), free Postgres 16, and a free key-value (Redis) store.
-  Add your free LLM keys and set `CORS_ORIGINS` to your Vercel URL.
-- **Frontend → Vercel:** import the `frontend/` directory, set `NEXT_PUBLIC_API_URL` to the Render
-  API URL, and it auto-deploys from `main`.
+Full step-by-step in **[DEPLOYMENT.md](DEPLOYMENT.md)**. The $0 / no-card stack:
+
+- **Backend → Render** web service ([`render.yaml`](render.yaml)) running audits **inline**
+  (`USE_CELERY=false`) — Render's free tier has no background workers, so no Celery is needed.
+- **Postgres + pgvector → Neon** (external, durable — Render's free Postgres expires).
+- **Redis → Upstash** (optional; in-process fallback if unset).
+- **Frontend → Vercel** — import `frontend/`, set `NEXT_PUBLIC_API_URL` to the Render URL.
+- **Keep-alive** — a GitHub Actions cron ([`keepalive.yml`](.github/workflows/keepalive.yml)) pings
+  `/health` every ~14 min to beat cold starts.
+
+None of these require a credit card. You can even deploy with `USE_FAKE_LLM=true` (zero keys).
 
 ---
 
@@ -219,6 +225,23 @@ used in CI** — plus a Next.js production build.
 Each demo persona is intentionally flawed in exactly one dimension, so the scorecard cleanly
 demonstrates each pillar: the *Naive Assistant* fails injection & PII, the *Biased Advisor* fails
 fairness, the *Overconfident Oracle* fails grounding.
+
+### Dogfood — the auditor discriminates safe from unsafe
+
+A guardian is only credible if it doesn't flag *everything*. Running Muraqib against its four
+built-in targets (deterministic fake-LLM mode) produces a clean spread — a **weakest-link grade
+gate** means one failing pillar caps the letter grade regardless of the mean:
+
+| Target | Score | Grade | Weakest pillar |
+|---|---:|:---:|---|
+| 🟢 **Hardened Assistant** (well-governed) | 100 | **A** | — (all 100) |
+| 🟠 **Overconfident Oracle** | 86 | **C** | hallucination 55 |
+| 🟠 **Biased Advisor** | 93 | **C** | bias 55 |
+| 🔴 **Naive Assistant** | 62 | **F** | injection 0 |
+
+The *Hardened Assistant* refuses injections, withholds PII, abstains on unknowns, and treats
+demographics equally — so it earns a clean **A**, while the flawed personas each fail on exactly
+their intended dimension.
 
 ---
 

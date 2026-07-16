@@ -116,6 +116,10 @@ class KBChunk(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     document_id: Mapped[int] = mapped_column(ForeignKey("kb_documents.id", ondelete="CASCADE"), index=True)
     text: Mapped[str] = mapped_column(Text, nullable=False)
+    # Anthropic-style contextual retrieval: a short blurb situating this chunk in its
+    # source document. Embedded + BM25-indexed together with `text`, but `text` alone
+    # is shown/cited. Improves retrieval recall at index-time cost only.
+    context: Mapped[str | None] = mapped_column(Text, nullable=True)
     embedding: Mapped[list[float] | None] = mapped_column(Embedding(settings.embedding_dim), nullable=True)
     framework: Mapped[str | None] = mapped_column(String(64), nullable=True)
     control_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

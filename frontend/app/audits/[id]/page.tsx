@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Radar as RadarIcon, ArrowRight } from "lucide-react";
 import { api } from "@/lib/api";
 import { useRequireAuth } from "@/lib/hooks";
+import { AppShell } from "@/components/AppShell";
 import { Card, ProgressRing, Skeleton } from "@/components/ui";
 import { AgentTimeline } from "@/components/audit/AgentTimeline";
 import { FindingCard } from "@/components/audit/FindingCard";
@@ -44,9 +45,11 @@ export default function AuditConsolePage() {
 
   if (!ready || run.isLoading) {
     return (
-      <div className="mx-auto max-w-6xl px-5 py-10">
-        <Skeleton className="h-64 w-full" />
-      </div>
+      <AppShell>
+        <div className="mx-auto max-w-6xl px-5 py-10">
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </AppShell>
     );
   }
 
@@ -61,6 +64,7 @@ export default function AuditConsolePage() {
   );
 
   return (
+    <AppShell>
     <div className="mx-auto max-w-6xl px-5 py-10">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -149,6 +153,7 @@ export default function AuditConsolePage() {
         </div>
       </div>
     </div>
+    </AppShell>
   );
 }
 

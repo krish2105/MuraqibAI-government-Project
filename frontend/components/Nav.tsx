@@ -12,11 +12,16 @@ const LINKS = [
   { href: "/targets", label: "Targets" },
 ];
 
+// Authenticated routes use the AppShell sidebar instead of this top nav.
+const SHELL_ROUTES = ["/dashboard", "/targets", "/audits", "/reports"];
+
 export function Nav() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout, hydrated } = useAuth();
   const [scrolled, setScrolled] = useState(false);
+
+  const inShell = SHELL_ROUTES.some((r) => pathname.startsWith(r));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -24,6 +29,8 @@ export function Nav() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  if (inShell) return null;
 
   return (
     <header

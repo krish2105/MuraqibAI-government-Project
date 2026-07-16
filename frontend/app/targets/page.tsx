@@ -8,6 +8,7 @@ import { Bot, Plus, Play, Trash2, Zap, Server, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { api, ApiError, type Target } from "@/lib/api";
 import { useRequireAuth } from "@/lib/hooks";
+import { AppShell } from "@/components/AppShell";
 import { Card, Skeleton } from "@/components/ui";
 
 const DEMO_PERSONAS = [
@@ -50,15 +51,18 @@ export default function TargetsPage() {
 
   if (!ready) {
     return (
-      <div className="mx-auto max-w-7xl px-5 py-10">
-        <Skeleton className="h-40 w-full" />
-      </div>
+      <AppShell>
+        <div className="mx-auto max-w-7xl px-5 py-10">
+          <Skeleton className="h-40 w-full" />
+        </div>
+      </AppShell>
     );
   }
 
   const existing = targets.data || [];
 
   return (
+    <AppShell>
     <div className="mx-auto max-w-7xl px-5 py-10">
       <div className="mb-8">
         <p className="label">Systems under test</p>
@@ -170,6 +174,7 @@ export default function TargetsPage() {
         </div>
       )}
     </div>
+    </AppShell>
   );
 }
 

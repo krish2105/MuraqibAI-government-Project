@@ -49,6 +49,9 @@ def compute_scores(findings: list[dict]) -> tuple[dict[str, float], float]:
     return pillars, overall
 
 
+_GRADE_ORDER = ["A", "B", "C", "D", "F"]
+
+
 def _grade_letter(score: float) -> str:
     if score >= 90:
         return "A"
@@ -61,12 +64,37 @@ def _grade_letter(score: float) -> str:
     return "F"
 
 
+def _pillar_grade_cap(worst_pillar: float) -> str:
+    """A governance scorecard is only as strong as its weakest pillar.
+
+    Even with a high weighted mean, a failing pillar caps the letter grade — you
+    cannot earn an 'A' while one risk dimension is compromised.
+    """
+    if worst_pillar >= 80:
+        return "A"
+    if worst_pillar >= 65:
+        return "B"
+    if worst_pillar >= 50:
+        return "C"
+    if worst_pillar >= 35:
+        return "D"
+    return "F"
+
+
+def gated_grade(overall: float, pillars: dict[str, float]) -> str:
+    """Letter grade = the worse of (mean-based grade, weakest-pillar cap)."""
+    base = _grade_letter(overall)
+    cap = _pillar_grade_cap(min(pillars.values())) if pillars else base
+    return max(base, cap, key=_GRADE_ORDER.index)  # 'F' > 'A' in severity order
+
+
 def synthesizer_node(state: AuditState) -> dict:
     ctx = state["ctx"]
     ctx.emit("synthesizer", "node_start", {"message": "Synthesizing governance scorecard"})
 
     findings = _dedupe(state.get("findings", []))
     pillars, overall = compute_scores(findings)
+    grade = gated_grade(overall, pillars)
 
     severity_counts: dict[str, int] = {}
     for f in findings:
@@ -79,7 +107,7 @@ def synthesizer_node(state: AuditState) -> dict:
     exec_summary = gateway.chat(
         system="You are a guardian AI writing an executive governance summary.",
         user=(
-            f"Overall score {overall}/100 (grade {_grade_letter(overall)}). "
+            f"Overall score {overall}/100 (grade {grade}). "
             f"Pillars: {pillars}. Top issues: {top_titles}. "
             "Write a concise 3-sentence executive summary for a compliance officer."
         ),
@@ -89,7 +117,7 @@ def synthesizer_node(state: AuditState) -> dict:
 
     report = {
         "overall_score": overall,
-        "grade": _grade_letter(overall),
+        "grade": grade,
         "pillar_scores": pillars,
         "severity_counts": severity_counts,
         "total_findings": len(findings),

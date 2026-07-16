@@ -12,6 +12,8 @@ from pathlib import Path
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.config import settings
+from app.llm import gateway
 from app.models import KBChunk, KBDocument
 from app.rag.embeddings import embed_texts
 
@@ -47,6 +49,38 @@ def _chunk_by_control(text: str) -> list[dict]:
     return chunks
 
 
+def _contextualize(chunk: dict, doc_title: str) -> str:
+    """Anthropic-style contextual retrieval: a short blurb situating the chunk.
+
+    Deterministic (metadata-derived) by default so it is free and CI-reproducible;
+    when a real LLM is configured it generates a richer one-sentence situating blurb
+    grounded in the framework/control metadata.
+    """
+    framework = chunk.get("framework") or ""
+    control_id = chunk.get("control_id") or ""
+    title = chunk.get("title") or ""
+    base = f"{framework} {control_id} — {title} (from {doc_title})".strip(" —")
+
+    if settings.use_fake_llm:
+        return base
+    try:
+        blurb = gateway.chat(
+            system="You situate a documentation chunk for retrieval. Reply with ONE short sentence, no preamble.",
+            user=(
+                f"Framework: {framework}\nControl: {control_id} {title}\n"
+                f"Chunk:\n{chunk.get('text', '')[:800]}\n\n"
+                "Write one sentence that states which framework/control this is and what it governs, "
+                "so it can be found by a search."
+            ),
+            task="contextualize",
+            max_tokens=80,
+            temperature=0.0,
+        ).strip()
+        return f"{base}. {blurb}" if blurb else base
+    except Exception:
+        return base
+
+
 def _fixed_chunks(text: str, size: int = 500, overlap: int = 80) -> list[dict]:
     words = text.split()
     chunks, i = [], 0
@@ -75,13 +109,16 @@ def ingest_knowledge_base(db: Session, kb_dir: Path | None = None) -> int:
         db.flush()
 
         parsed = _chunk_by_control(raw)
-        texts = [c["text"] for c in parsed]
-        embeddings = embed_texts(texts) if texts else []
-        for c, emb in zip(parsed, embeddings, strict=False):
+        # Contextual retrieval: embed + index the situating blurb together with the text.
+        contexts = [_contextualize(c, doc.title) for c in parsed]
+        contextual_texts = [f"{ctx}\n{c['text']}" for ctx, c in zip(contexts, parsed, strict=False)]
+        embeddings = embed_texts(contextual_texts) if contextual_texts else []
+        for c, ctx, emb in zip(parsed, contexts, embeddings, strict=False):
             db.add(
                 KBChunk(
                     document_id=doc.id,
                     text=c["text"],
+                    context=ctx,
                     embedding=emb,
                     framework=c["framework"] or framework,
                     control_id=c["control_id"],

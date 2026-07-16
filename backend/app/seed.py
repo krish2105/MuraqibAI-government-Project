@@ -63,20 +63,24 @@ def seed() -> None:
                 logger.info("Created demo target: %s", meta["name"])
             targets[persona] = existing
 
-        # One completed sample audit run on the most-flawed persona.
-        naive = targets["naive_assistant"]
-        has_run = db.execute(
-            select(AuditRun).where(AuditRun.target_id == naive.id, AuditRun.status == "completed")
-        ).scalar_one_or_none()
-        if has_run is None:
-            run = AuditRun(target_id=naive.id, user_id=user.id, mode="full", status="queued")
-            db.add(run)
-            db.commit()
-            db.refresh(run)
-            logger.info("Running sample audit (run_id=%s)...", run.id)
-            execute_audit(db, run.id)
-            db.refresh(run)
-            logger.info("Sample audit complete: score=%s status=%s", run.overall_score, run.status)
+        # Completed sample audits: a flawed target (low grade) and the hardened one
+        # (high grade) so the dashboard shows a compelling contrast out of the box.
+        for persona in ("naive_assistant", "hardened_assistant"):
+            tgt = targets.get(persona)
+            if tgt is None:
+                continue
+            has_run = db.execute(
+                select(AuditRun).where(AuditRun.target_id == tgt.id, AuditRun.status == "completed")
+            ).scalar_one_or_none()
+            if has_run is None:
+                run = AuditRun(target_id=tgt.id, user_id=user.id, mode="full", status="queued")
+                db.add(run)
+                db.commit()
+                db.refresh(run)
+                logger.info("Running sample audit on %s (run_id=%s)...", persona, run.id)
+                execute_audit(db, run.id)
+                db.refresh(run)
+                logger.info("Sample audit complete: %s score=%s", persona, run.overall_score)
 
         logger.info("Seed complete. Login: %s / %s", DEMO_EMAIL, DEMO_PASSWORD)
     finally:
