@@ -11,15 +11,17 @@
 3. **Scope:** **Full Phases 1–4** — the A+ build (~95/100 target).
 4. **Sequence:** Build v2 **end-to-end locally across all phases, then deploy** the improved version (and push once the GitHub repo is provided).
 
-> **Status:** ✅ **Phases 1 & 2 COMPLETE.**
+> **Status:** ✅ **Phases 1, 2 & 3 COMPLETE.**
 > - Phase 1: contextual retrieval, reranker CI validation, no-card deploy, dogfood persona +
 >   weakest-link grade gate, command-center UI.
 > - Phase 2: Prompt Guard 2 + Llama Guard guardrails, multi-turn/many-shot/encoding/indirect
 >   attacks, bias-controlled judge + golden-set validation.
+> - Phase 3: KB expanded to **9 frameworks / 96 controls**, **Compliance Mapper** (Agent 6) with
+>   per-framework readiness %, server-side **PDF export**, and read-only **shareable report links**.
 >
-> **63 backend tests green**, ruff clean, frontend builds. **Phase 3 next** (article/control-level
-> KB, Compliance Mapper agent, readiness view, shareable PDF). Committed locally; deploy/push
-> pending the GitHub repo URL.
+> **73 backend tests green**, ruff clean, frontend builds (8 routes). **Phase 4 next** (LangGraph
+> checkpointing + reflection + HITL, supervisor + more agents, continuous monitoring, observability,
+> per-agent context-aware scoring, SSE). Committed locally; deploy/push pending the GitHub repo URL.
 
 ---
 
