@@ -11,10 +11,15 @@
 3. **Scope:** **Full Phases 1–4** — the A+ build (~95/100 target).
 4. **Sequence:** Build v2 **end-to-end locally across all phases, then deploy** the improved version (and push once the GitHub repo is provided).
 
-> **Status:** ✅ **Phase 1 COMPLETE** (contextual retrieval, reranker CI validation, no-card
-> deploy fix, dogfood persona + weakest-link grade gate, command-center UI). 46 backend tests
-> green, frontend builds. **Phase 2 next** (guardrail models, real attack datasets, multi-turn
-> attacks, judge-bias control). Committed locally; deploy/push pending the GitHub repo URL.
+> **Status:** ✅ **Phases 1 & 2 COMPLETE.**
+> - Phase 1: contextual retrieval, reranker CI validation, no-card deploy, dogfood persona +
+>   weakest-link grade gate, command-center UI.
+> - Phase 2: Prompt Guard 2 + Llama Guard guardrails, multi-turn/many-shot/encoding/indirect
+>   attacks, bias-controlled judge + golden-set validation.
+>
+> **63 backend tests green**, ruff clean, frontend builds. **Phase 3 next** (article/control-level
+> KB, Compliance Mapper agent, readiness view, shareable PDF). Committed locally; deploy/push
+> pending the GitHub repo URL.
 
 ---
 
